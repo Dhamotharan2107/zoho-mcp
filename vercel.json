@@ -1,25 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
-    "api/*.py": {
-      "maxDuration": 60,
-      "includeFiles": ["oauth_core.py"]
-    },
-    "api/mcp.py": {
-      "maxDuration": 60,
-      "includeFiles": ["oauth_core.py", "mcp_app.py", "zoho_mcp.py"]
+    "server.py": {
+      "maxDuration": 60
     }
-  },
-  "rewrites": [
-    { "source": "/mcp", "destination": "/api/mcp" },
-    { "source": "/mcp/:path*", "destination": "/api/mcp" },
-    { "source": "/.well-known/oauth-protected-resource", "destination": "/api/protected_resource" },
-    { "source": "/.well-known/oauth-protected-resource/:path*", "destination": "/api/protected_resource" },
-    { "source": "/.well-known/oauth-authorization-server", "destination": "/api/authorization_server" },
-    { "source": "/.well-known/oauth-authorization-server/:path*", "destination": "/api/authorization_server" },
-    { "source": "/register", "destination": "/api/register" },
-    { "source": "/authorize", "destination": "/api/authorize" },
-    { "source": "/token", "destination": "/api/token" },
-    { "source": "/(.*)", "destination": "/api/index" }
-  ]
+  }
 }

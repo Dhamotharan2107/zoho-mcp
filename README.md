@@ -1,6 +1,6 @@
 # zoho-mcp (Vercel / streamable HTTP)
 
-The same 10 Zoho Mail tools as the stdio server, exposed over **MCP streamable HTTP** and deployable as Vercel Python functions.
+The same 10 Zoho Mail tools as the stdio server, exposed over **MCP streamable HTTP** and deployed as a Vercel Python app.
 
 Two kinds of clients are supported:
 
@@ -9,25 +9,29 @@ Two kinds of clients are supported:
 
 ```
 zoho-mcp-vercel/
-├── api/
-│   ├── index.py                 # GET /            public info probe
-│   ├── mcp.py                   # /mcp             MCP streamable HTTP
-│   ├── protected_resource.py    # /.well-known/oauth-protected-resource
-│   ├── authorization_server.py  # /.well-known/oauth-authorization-server
-│   ├── register.py              # POST /register   dynamic client registration
-│   ├── authorize.py             # GET/POST /authorize
-│   └── token.py                 # POST /token      code + refresh exchange
-├── oauth_core.py                # OAuth 2.1 server, HMAC tokens (stdlib only)
-├── mcp_app.py                   # bearer check + per-request MCP transport
-├── zoho_mcp.py                  # tool implementations (IMAP/SMTP)
-├── requirements.txt             # mcp==1.30.0
-├── vercel.json                  # rewrites public paths -> api/*.py functions
-└── .env.example                 # variables to create in the Vercel dashboard
+├── server.py           # Vercel entrypoint: dispatches by path
+├── oauth_core.py       # OAuth 2.1 server, HMAC-signed tokens (stdlib only)
+├── mcp_app.py          # bearer check + per-request MCP transport
+├── zoho_mcp.py         # tool implementations (IMAP/SMTP)
+├── requirements.txt    # mcp==1.30.0
+├── .python-version     # 3.12
+├── vercel.json         # function maxDuration
+└── .env.example        # variables to create in the Vercel dashboard
 ```
 
-## Why one function per route
+Vercel's Python runtime builds **one ASGI app per project**, so `server.py` handles every route:
 
-Vercel backend projects route rewritten requests using the **destination** path, so a single catch-all function cannot tell `/.well-known/oauth-protected-resource` from `/authorize`. Each public path is therefore rewritten to its own small function (`vercel.json`), and each function knows its role at construction time. Only `api/mcp.py` bundles the MCP SDK and the Zoho tools; the OAuth functions are tiny.
+| Path | Handler |
+|---|---|
+| `/` | public health/info probe |
+| `/mcp` | MCP streamable HTTP (bearer or OAuth token required) |
+| `/.well-known/oauth-protected-resource` | resource metadata (RFC 9728) |
+| `/.well-known/oauth-authorization-server` | authorization server metadata (RFC 8414) |
+| `/register` | dynamic client registration |
+| `/authorize` | password login form / submit |
+| `/token` | authorization code + refresh token exchange |
+
+Do not rename `server.py` to `index.py` or `api/index.py`: those names make Vercel treat the file as a single-app entrypoint with the wrong routing, and keep `server.py` at the repository root.
 
 ## Auth model
 
@@ -39,13 +43,7 @@ Codes, access tokens and refresh tokens are signed values (no database), so the 
 
 ## Deploy
 
-```sh
-cd ~/zoho-mcp-vercel
-vercel            # first run: link/create the project
-vercel --prod     # production deploy
-```
-
-In **Vercel → Project → Settings → Environment Variables**, add:
+Import the repository in the Vercel dashboard (or run `vercel` then `vercel --prod`), then add these in **Project → Settings → Environment Variables**:
 
 | Name | Value |
 |---|---|
@@ -57,7 +55,7 @@ In **Vercel → Project → Settings → Environment Variables**, add:
 | `ZOHO_IMAP_HOST` | `imap.zoho.in` |
 | `ZOHO_SMTP_HOST` | `smtp.zoho.in` |
 
-Then redeploy so the variables are picked up.
+Redeploy after adding or changing variables.
 
 ## Verify
 
