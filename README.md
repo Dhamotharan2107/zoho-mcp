@@ -16,6 +16,9 @@ This is a copy of `~/zoho_mail_mcp.py`, renamed to `zoho-mcp`.
 `get_message`, `mark_as_read`, `mark_as_unread`, `move_message`,
 `delete_message`, `send_email`
 
+`send_email` accepts an optional `attachments` list of local file paths, for
+example `attachments=["/home/me/report.pdf", "/home/me/logo.png"]`.
+
 ## Run manually
 
 ```sh

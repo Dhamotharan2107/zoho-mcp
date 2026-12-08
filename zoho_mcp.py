@@ -1,6 +1,7 @@
 import email
 import html as html_lib
 import imaplib
+import mimetypes
 import os
 import re
 import smtplib
@@ -220,8 +221,36 @@ def get_message(uid, folder="INBOX"):
     return result
 
 
+def _read_attachments(attachments):
+    """Load local files into (data, maintype, subtype, filename) tuples."""
+    if not attachments:
+        return []
+    if isinstance(attachments, (str, bytes, os.PathLike)):
+        attachments = [attachments]
+    parts = []
+    for item in attachments:
+        path = os.path.expanduser(str(item).strip())
+        if not path:
+            continue
+        if not os.path.isfile(path):
+            raise RuntimeError("Attachment not found: %s" % path)
+        filename = os.path.basename(path)
+        content_type, encoding = mimetypes.guess_type(path)
+        if encoding or not content_type:
+            maintype, subtype = "application", "octet-stream"
+        else:
+            maintype, subtype = content_type.split("/", 1)
+        with open(path, "rb") as handle:
+            data = handle.read()
+        parts.append((data, maintype, subtype, filename))
+    return parts
+
+
 @mcp.tool(
-    description="Send an email through Zoho SMTP. Set reply_to_uid to reply to an existing message in folder."
+    description=(
+        "Send an email through Zoho SMTP. Set reply_to_uid to reply to an existing "
+        "message in folder. Pass attachment file paths via attachments."
+    )
 )
 def send_email(
     to,
@@ -232,6 +261,7 @@ def send_email(
     html=False,
     reply_to_uid=None,
     folder="INBOX",
+    attachments=None,
 ):
     if not to or not str(to).strip():
         raise RuntimeError("to must not be empty")
@@ -276,6 +306,12 @@ def send_email(
     if html:
         message.add_alternative(str(body), subtype="html")
 
+    attachment_parts = _read_attachments(attachments)
+    for data, maintype, subtype, filename in attachment_parts:
+        message.add_attachment(
+            data, maintype=maintype, subtype=subtype, filename=filename
+        )
+
     security = os.environ.get("ZOHO_SMTP_SECURITY", "ssl").lower()
     port = int(os.environ.get("ZOHO_SMTP_PORT", "465" if security == "ssl" else "587"))
     if security == "ssl":
@@ -292,7 +328,12 @@ def send_email(
             server.quit()
         except Exception:
             pass
-    return {"sent": True, "to": str(to).strip(), "subject": str(subject).strip()}
+    return {
+        "sent": True,
+        "to": str(to).strip(),
+        "subject": str(subject).strip(),
+        "attachments": [part[3] for part in attachment_parts],
+    }
 
 
 def _set_flag(uid, folder, flag, remove=False):
