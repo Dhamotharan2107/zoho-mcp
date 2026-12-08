@@ -41,6 +41,13 @@ Do not rename `server.py` to `index.py` or `api/index.py`: those names make Verc
 
 Codes, access tokens and refresh tokens are signed values (no database), so the server stays stateless. Access tokens live 1 hour; refresh tokens 30 days.
 
+## Attachments
+
+`send_email` takes an optional `attachments` list of local file paths on the
+**server host**. Paths are read server-side, so on Vercel a client-side path
+will not exist there; use the stdio server for local files, or host the file
+and link to it instead.
+
 ## Deploy
 
 Import the repository in the Vercel dashboard (or run `vercel` then `vercel --prod`), then add these in **Project → Settings → Environment Variables**:
