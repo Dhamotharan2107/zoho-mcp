@@ -253,15 +253,15 @@ def _read_attachments(attachments):
     )
 )
 def send_email(
-    to,
-    subject,
-    body,
-    cc=None,
-    bcc=None,
-    html=False,
-    reply_to_uid=None,
-    folder="INBOX",
-    attachments=None,
+    to: str,
+    subject: str,
+    body: str,
+    cc: str | None = None,
+    bcc: str | None = None,
+    html: bool = False,
+    reply_to_uid: str | int | None = None,
+    folder: str = "INBOX",
+    attachments: list[str] | None = None,
 ):
     if not to or not str(to).strip():
         raise RuntimeError("to must not be empty")
