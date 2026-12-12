@@ -54,6 +54,7 @@ def _whatsapp():
             mount="/whatsapp/mcp",
             scope="whatsapp",
             token=os.environ.get("WA_MCP_TOKEN", ""),
+            allow_oauth=False,  # static bearer only; mail OAuth tokens must not reach WhatsApp
         )
     return _whatsapp_app
 
